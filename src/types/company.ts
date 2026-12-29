@@ -106,6 +106,8 @@ export interface SearchOutcome {
   /** Facet counts reflecting active search + the opposite filter */
   stateCounts: Record<string, number>;
   statusCounts: Record<string, number>;
+  /** Counts per state across all query matches (ignoring state & status filters) */
+  allMatchingStateCounts: Record<string, number>;
   /** Total records matching current quickView only */
   queryTimeMs: number;
 }

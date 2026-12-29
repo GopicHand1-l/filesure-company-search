@@ -443,6 +443,7 @@ export class CompanySearchEngine {
         unfilteredMatchCount: 0,
         stateCounts: {},
         statusCounts: {},
+        allMatchingStateCounts: {},
         queryTimeMs: performance.now() - startTime,
       };
     }
@@ -471,8 +472,12 @@ export class CompanySearchEngine {
     // Cross-filtered facet counts so each dropdown shows realistic counts
     const stateCounts: Record<string, number> = {};
     const statusCounts: Record<string, number> = {};
+    const allMatchingStateCounts: Record<string, number> = {};
 
     for (const item of scopedPool) {
+      allMatchingStateCounts[item.company.state] =
+        (allMatchingStateCounts[item.company.state] ?? 0) + 1;
+
       const matchesState =
         !filters.state || item.company.state === filters.state;
       const matchesStatus =
@@ -508,6 +513,7 @@ export class CompanySearchEngine {
       unfilteredMatchCount,
       stateCounts,
       statusCounts,
+      allMatchingStateCounts,
       queryTimeMs: performance.now() - startTime,
     };
   }

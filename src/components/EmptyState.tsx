@@ -20,14 +20,23 @@ export type EmptyStateVariant =
   | 'too_long'
   | 'csv_error';
 
+export interface AlternativeStateMatch {
+  state: string;
+  count: number;
+  matchesCurrentStatus: boolean;
+}
+
 interface EmptyStateProps {
   variant: EmptyStateVariant;
   query?: string;
   message?: string;
   details?: string;
+  selectedState?: string;
+  alternativeStates?: AlternativeStateMatch[];
   unfilteredCount?: number;
   hasActiveFilters?: boolean;
   onClearAllFilters?: () => void;
+  onSelectAlternativeState?: (state: string, keepStatus: boolean) => void;
   onClearQuery?: () => void;
   onTrimQuery?: () => void;
   onRetry?: () => void;
@@ -39,9 +48,12 @@ export function EmptyState({
   query,
   message,
   details,
+  selectedState,
+  alternativeStates = [],
   unfilteredCount = 0,
   hasActiveFilters = false,
   onClearAllFilters,
+  onSelectAlternativeState,
   onClearQuery,
   onTrimQuery,
   onRetry,
@@ -152,21 +164,47 @@ export function EmptyState({
   }
 
   if (variant === 'filtered_out') {
+    const hasOtherStates = Boolean(selectedState && alternativeStates.length > 0);
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-600">
           <FilterX className="h-5 w-5" aria-hidden="true" />
         </div>
         <h3 className="mt-4 font-display text-lg font-semibold text-slate-900">
-          No results match your active filters
+          {hasOtherStates
+            ? `No matching companies in ${selectedState}`
+            : 'No results match your active filters'}
         </h3>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-          {unfilteredCount > 0
-            ? `${unfilteredCount.toLocaleString('en-IN')} ${
+        <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
+          {hasOtherStates
+            ? `However, ${unfilteredCount.toLocaleString('en-IN')} ${
                 unfilteredCount === 1 ? 'company matches' : 'companies match'
-              }${query ? ` “${query}”` : ' the current scope'}, but none match the selected state and status filters.`
-            : 'No records match this combination of filters.'}
+              }${query ? ` “${query}”` : ' your current scope'} in other states:`
+            : unfilteredCount > 0
+              ? `${unfilteredCount.toLocaleString('en-IN')} ${
+                  unfilteredCount === 1 ? 'company matches' : 'companies match'
+                }${query ? ` “${query}”` : ' the current scope'}, but none match the selected state and status filters.`
+              : 'No records match this combination of filters.'}
         </p>
+
+        {hasOtherStates && onSelectAlternativeState && (
+          <div className="mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-center gap-2">
+            {alternativeStates.map((alt) => (
+              <button
+                key={alt.state}
+                type="button"
+                onClick={() =>
+                  onSelectAlternativeState(alt.state, alt.matchesCurrentStatus)
+                }
+                className="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition-colors hover:border-blue-300 hover:bg-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                {alt.state} ({alt.count})
+                {!alt.matchesCurrentStatus ? ' · all statuses' : ''}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {onClearAllFilters && (
             <button

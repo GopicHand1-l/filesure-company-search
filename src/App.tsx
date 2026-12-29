@@ -137,6 +137,16 @@ export default function App() {
     setQuickView('all');
   };
 
+  const handleSelectAlternativeState = (
+    nextState: string,
+    keepStatus: boolean,
+  ) => {
+    setSelectedState(nextState);
+    if (!keepStatus) {
+      setSelectedStatus('');
+    }
+  };
+
   const handleHeaderViewChange = (view: QuickViewMode) => {
     setQuickView(view);
     if (view !== 'all' && emptySubmittedNotice) {
@@ -234,6 +244,7 @@ export default function App() {
                   onClearStatus={() => setSelectedStatus('')}
                   onClearQuickView={() => setQuickView('all')}
                   onClearAllFilters={handleClearAllFilters}
+                  onSelectAlternativeState={handleSelectAlternativeState}
                   onClearQuery={handleClearQuery}
                   onTrimQuery={handleTrimQuery}
                   onSelectExample={handleSelectExample}

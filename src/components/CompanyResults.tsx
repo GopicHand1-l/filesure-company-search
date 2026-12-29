@@ -43,6 +43,7 @@ interface CompanyResultsProps {
   onClearStatus: () => void;
   onClearQuickView: () => void;
   onClearAllFilters: () => void;
+  onSelectAlternativeState: (state: string, keepStatus: boolean) => void;
   onClearQuery: () => void;
   onTrimQuery: () => void;
   onSelectExample: (example: string) => void;
@@ -71,6 +72,7 @@ export function CompanyResults({
   onClearStatus,
   onClearQuickView,
   onClearAllFilters,
+  onSelectAlternativeState,
   onClearQuery,
   onTrimQuery,
   onSelectExample,
@@ -80,8 +82,34 @@ export function CompanyResults({
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [page, setPage] = useState(1);
 
-  const { validation, results, unfilteredMatchCount } = outcome;
+  const {
+    validation,
+    results,
+    unfilteredMatchCount,
+    stateCounts,
+    allMatchingStateCounts,
+  } = outcome;
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
+
+  // Build other-state suggestions when selected state yields zero results
+  const alternativeStates = selectedState
+    ? Object.entries(allMatchingStateCounts)
+        .filter(([st, cnt]) => st !== selectedState && cnt > 0)
+        .map(([st, totalCnt]) => {
+          const statusCnt = stateCounts[st] ?? 0;
+          return {
+            state: st,
+            count: statusCnt > 0 ? statusCnt : totalCnt,
+            matchesCurrentStatus: !selectedStatus || statusCnt > 0,
+          };
+        })
+        .sort(
+          (a, b) =>
+            Number(b.matchesCurrentStatus) - Number(a.matchesCurrentStatus) ||
+            b.count - a.count ||
+            a.state.localeCompare(b.state),
+        )
+    : [];
 
   // Reset pagination whenever search query, filters, or sort order changes
   useEffect(() => {
@@ -345,9 +373,12 @@ export function CompanyResults({
                   : 'empty_query'
             }
             query={validation.trimmed}
+            selectedState={selectedState}
+            alternativeStates={alternativeStates}
             unfilteredCount={unfilteredMatchCount}
             hasActiveFilters={hasFilters}
             onClearAllFilters={onClearAllFilters}
+            onSelectAlternativeState={onSelectAlternativeState}
             onClearQuery={onClearQuery}
             onSelectExample={onSelectExample}
           />
@@ -389,7 +420,14 @@ export function CompanyResults({
                         <tr
                           key={company.companyNumber}
                           onClick={() => onSelectCompany(item)}
-                          className="cursor-pointer transition-colors hover:bg-blue-50/40"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onSelectCompany(item);
+                            }
+                          }}
+                          tabIndex={0}
+                          className="cursor-pointer transition-colors hover:bg-blue-50/40 focus:bg-blue-50/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600"
                         >
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-slate-900 fs-tabular">
                             {matchedField === 'cin' ? (
