@@ -1,0 +1,6 @@
+{
+  "name": "FileSure – Indian Company Intelligence Search",
+  "description": "Search Indian company records by registered name, previous name, or CIN across 600 corporate entities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
